@@ -348,7 +348,6 @@
     // A three-point fit alone does not constrain the incoming heading.
     // Continue with tangent arcs through both picks, preserving their IDs.
     function sagitta(mode,radius){
-      if(mode==="auto")return Math.min(1.5,radius*(1-Math.cos(Math.PI/24)));
       if(mode==="sparse")return Math.min(3,radius*(1-Math.cos(Math.PI/16)));
       return mode;
     }
@@ -562,7 +561,7 @@
       const turn=pair.loop?small-Math.sign(small)*2*Math.PI:small;
       const step=angularStep(tolerance,radius);
       // Shorter first and last chords keep the heading close to the parent roads.
-      const tapered=tolerance==="auto"||tolerance==="sparse";
+      const tapered=tolerance==="sparse";
       const count=Math.max(2,Math.ceil(Math.abs(turn)/step-1e-9)+(tapered?1:0));
       if(count+1+endpoints.filter(e=>e.extend).length>2000)fail("节点过多，请降低精度。");
       const locs=Array.from({length:count+1},(_,i)=>{
@@ -648,8 +647,9 @@
         const roads=ways?.map(w=>w.tags.highway?.replace(/_link$/,""))||[];
         highway=roads.includes("motorway")?"motorway_link":roads.includes("trunk")?"trunk_link":"";
       }
-      if(!["motorway_link","trunk_link"].includes(highway))return {};
-      return ways?{highway,oneway:"yes"}:{highway};
+      const majorLink = highway === "motorway_link" || highway === "trunk_link";
+      if (!majorLink && !["primary_link", "secondary_link", "tertiary_link"].includes(highway)) return {};
+      return majorLink || ways ? { highway, oneway: "yes" } : { highway };
     }
     function commitPairs(){
       editable();
@@ -857,6 +857,7 @@
       if(!active)return;
       const tool=active.tool;
       if(active.opts?.shape==="fill"){clearTimeout(refreshTimer);roadGraph=null;}
+      active.radiusInput?.remove();
       drag=null;suppressClick=false;active=null; pointer=null; down=null; space=false;
       canvas?.remove();canvas=null;
       send(tool);
@@ -886,6 +887,7 @@
     }
     function locationAt(point,r){
       const xy=[(point.x-r.left)/r.sx,(point.y-r.top)/r.sy];
+      if(active?.quick) return quickLocationAt(point, r, xy);
       if(point.id){
         const loc=context.graph().hasEntity(point.id)?.loc;
         if(loc){
@@ -896,12 +898,34 @@
       }
       return {loc:context.projection.invert(xy)};
     }
+
+    function quickLocationAt(point, r, xy) {
+      const loc = context.projection.invert(xy);
+      if (point.free) return { loc };
+      const graph = context.graph();
+      const closest = entities => ogfQuickDraw.closestContact(graph, entities, project, xy, r.sx, r.sy);
+      let hit = point.id || point.way ? closest([graph.hasEntity(point.id || point.way)].filter(Boolean)) : null;
+      if (!hit) {
+        const history = context.history?.();
+        if (history?.intersects) {
+          const x = ogfQuickDraw.snapPixels / r.sx, y = ogfQuickDraw.snapPixels / r.sy;
+          const bounds = typeof id.geoExtent === "function" ?
+            id.geoExtent(context.projection.invert([xy[0] - x, xy[1] + y]),
+              context.projection.invert([xy[0] + x, xy[1] - y])) :
+            context.map().extent?.();
+          if (bounds) hit = closest(history.intersects(bounds) || []);
+        }
+      }
+      if (!hit) return { loc };
+      return hit.id ? { loc: hit.loc, id: hit.id } : { loc: context.projection.invert(hit.screen), edge: hit.edge };
+    }
     function cursor(e){
       const point={x:e.clientX,y:e.clientY,free:e.altKey,forceArc:e.shiftKey};
       if(active.tool==="curve"&&!e.altKey){
         for(const target of e.composedPath()){
-          const d=target.__data__;
+          const d=ogfQuickDraw.targetEntity(target.__data__);
           if(d?.type==="node"){point.id=d.id;break;}
+          if(active.quick&&d?.type==="way"&&!point.way)point.way=d.id;
           if(target===surface())break;
         }
       }
@@ -1232,6 +1256,7 @@
       canvas.style.transform="translate("+r.left+"px,"+r.top+"px) scale("+r.sx+","+r.sy+")";
       if(active.tool==="area")return drawArea(g,hover,r);
       if(active.pairs)return drawPairs(g);
+      if(active.quick)return drawQuick(g,hover,r);
       const controls=active.controls.slice();
       let fit=active.fit;
       if(active.chain&&!fit&&controls.length>=4){
@@ -1267,6 +1292,289 @@
         }
       });
     }
+    function setQuickRadiusFromCursor(hover, result, r) {
+      if (!hover || !active.controls.length) return;
+      const input = active.radiusInput;
+      input.hidden = false;
+      if (active.radiusEditing) return;
+      const at = result?.segment?.end ? active.quickFrame.toLoc(result.segment.end) : hover.loc;
+      const [x, y] = project(at);
+      input.style.left = Math.max(r.left + 5, Math.min(r.left + r.width * r.sx - 98, r.left + x * r.sx + 14)) + "px";
+      input.style.top = Math.max(r.top + 5, Math.min(r.top + r.height * r.sy - 34, r.top + y * r.sy + 12)) + "px";
+      const value = result?.radius ? String(Number(result.radius.toFixed(2))) : "";
+      const focused = document.activeElement === input;
+      const replaceSuggestion = focused && input.selectionStart === 0 && input.selectionEnd === input.value.length;
+      if (input.value !== value) input.value = value;
+      if (result?.radius && (!active.radiusFocused || !focused)) {
+        if (!focused && document.activeElement?.matches("input, textarea, select, iframe, [contenteditable=true]")) return;
+        active.radiusFocused = true;
+        input.focus({ preventScroll: true });
+        input.select();
+      } else if (replaceSuggestion) {
+        input.select();
+      }
+    }
+
+    function openQuickRadius() {
+      const input = document.createElement("input");
+      input.type = "text";
+      input.inputMode = "decimal";
+      input.autocomplete = "off";
+      input.spellcheck = false;
+      input.maxLength = 32;
+      input.hidden = true;
+      input.placeholder = "自动";
+      input.title = "当前半径；空格后可输入下一段半径";
+      input.setAttribute("aria-label", "快捷绘制半径（米）");
+      input.style.cssText = "position:fixed;z-index:501;width:90px;height:28px;box-sizing:border-box;" +
+        "padding:3px 7px;border:1px solid #4e768b;border-radius:4px;background:#f4fbff;color:#132a36;" +
+        "font:13px system-ui,sans-serif;box-shadow:0 2px 8px #0003";
+      active.radiusInput = input;
+      input.addEventListener("pointerdown", event => event.stopPropagation());
+      input.addEventListener("input", () => {
+        active.radiusEditing = true;
+        const value = ogfQuickDraw.radiusEntry(input.value);
+        input.setAttribute("aria-invalid", String(!value));
+        input.style.borderColor = value ? "#4e768b" : "#b73938";
+        active.radiusEntry = value;
+        active.quickPreview = null;
+        schedule();
+      });
+      input.addEventListener("keydown", event => {
+        event.stopPropagation();
+        if (isDraftUndo(event)) {
+          event.preventDefault();
+          undoQuick();
+        } else if (event.key === "Escape") {
+          event.preventDefault();
+          stop();
+        } else if (event.key === "Enter") {
+          event.preventDefault();
+          try { finish(); } catch (error) { notify("notice", error.message); }
+        }
+      });
+      document.body.append(input);
+    }
+
+    function quickPoses(node) {
+      const graph = context.graph();
+      const poses = [];
+      const add = (edge, way, slide) => {
+        const tags = way.tags || {};
+        const road = !!tags.highway;
+        const flow = road ? flowSign(way) : 0;
+        for (const pose of ogfQuickDraw.linePoses(edge, active.quickFrame, node.point, flow, road, slide)) {
+          const same = poses.findIndex(existing => Math.cos(existing.angle - pose.angle) > 0.999999);
+          if (same < 0) poses.push(pose);
+          else if (pose.flow > poses[same].flow) poses[same] = pose;
+        }
+      };
+      if (node.edge) {
+        const way = graph.hasEntity(node.edge.way);
+        if (way) add(node.edge, way, true);
+        return poses;
+      }
+      const entity = node.id && graph.hasEntity(node.id);
+      if (!entity || !graph.parentWays) return poses;
+      for (const way of graph.parentWays(entity)) {
+        if (way.geometry?.(graph) === "area" || way.tags?.area === "yes") continue;
+        for (let i = 1; i < way.nodes.length && poses.length < 8; i++) {
+          const nodes = [way.nodes[i - 1], way.nodes[i]];
+          if (!nodes.includes(node.id)) continue;
+          const locs = nodes.map(id => graph.hasEntity(id)?.loc);
+          if (locs.every(Boolean)) add({ nodes, locs }, way, false);
+        }
+        if (poses.length >= 8) break;
+      }
+      return poses;
+    }
+
+    function previewQuick(hover, r, free) {
+      if (!hover || !active.quickFrame) return null;
+      const point = active.quickFrame.toPoint(hover.loc);
+      const previous = active.pieces.at(-1);
+      const entry = active.radiusEntry;
+      const prior = active.quickPreview;
+      const contact = hover.id || hover.edge?.nodes.join(",");
+      if (prior && prior.contact === contact && prior.free === free &&
+          ogfQuickDraw.distance(prior.raw, point) < 1e-6) return prior;
+      const [x] = project(hover.loc);
+      const [m] = project(active.quickFrame.toLoc({ x: point.x + 1, y: point.y }));
+      const pixelsPerMetre = Math.max(1e-6, Math.abs(x - m) * r.sx);
+      const origin = active.controls[0];
+      const starts = previous ? [previous.end] : active.quickStarts;
+      const target = { ...hover, point };
+      const ends = quickPoses(target);
+      const result = ogfQuickDraw.solve({
+        start: previous?.end || origin.point,
+        starts,
+        target: point,
+        ends,
+        settings: active.opts.quick,
+        lock: entry?.lock,
+        previous: hasQuickContact(active.controls.at(-1)) ? null : previous,
+        prior: prior?.free === free && prior.contact === contact ? prior : null,
+        pixelsPerMetre,
+        snapping: !free,
+        anchored: hasQuickContact(hover),
+      });
+      const segment = result.segment;
+      const startContact = !previous && segment && ogfQuickDraw.resolvedContact(origin,
+        segment.pieces[0].start, starts, active.quickFrame);
+      const endContact = segment && ogfQuickDraw.resolvedContact(target,
+        segment.end, starts.length ? ends : [], active.quickFrame);
+      return active.quickPreview = { ...result, contact, free, startContact, endContact };
+    }
+
+    const hasQuickContact = point => Boolean(point?.id || point?.edge);
+
+    function quickFit(pieces, controls, tolerance) {
+      const path = ogfQuickDraw.samplePieces(pieces, tolerance, maxNodes);
+      const references = new Map();
+      for (const contact of controls.filter(hasQuickContact)) {
+        const endpoint = contact.pieceIndex === 0 ? pieces[0]?.start : pieces[contact.pieceIndex - 1]?.end;
+        if (!endpoint || ogfQuickDraw.distance(endpoint, contact.point) > 0.0005)
+          fail("无法保留已吸附的接点。");
+        references.set(endpoint, contact);
+      }
+      const refs = [];
+      const locs = path.map(point => {
+        const match = references.get(point);
+        refs.push(match);
+        const loc = match?.loc || active.quickFrame.toLoc(point);
+        if (!valid(loc)) fail("曲线超出地图范围。");
+        return loc;
+      });
+      const arc = pieces.findLast(piece =>
+        piece.start.curvature !== 0 && piece.start.curvature === piece.end.curvature);
+      return { locs, refs, radius: arc ? Number((1 / Math.abs(arc.end.curvature)).toFixed(2)) : null };
+    }
+
+    function resetQuickRadius(next = null) {
+      const input = active.radiusInput;
+      active.radiusEntry = { lock: next, next: null };
+      active.radiusEditing = next !== null;
+      active.radiusFocused = next !== null;
+      input.value = next === null ? "" : String(next);
+      input.setAttribute("aria-invalid", "false");
+      input.style.borderColor = "#4e768b";
+      if (next === null) input.blur();
+      else {
+        input.focus({ preventScroll: true });
+        input.setSelectionRange(input.value.length, input.value.length);
+      }
+    }
+
+    function placeQuick(hover, r, free) {
+      if (!active.controls.length) {
+        active.quickFrame = ogfQuickDraw.metreFrame(hover.loc);
+        const start = { ...hover, point: active.quickFrame.toPoint(hover.loc), pieceIndex: 0 };
+        active.controls.push(start);
+        active.quickStarts = quickPoses(start);
+      } else {
+        if (!active.radiusEntry) fail("请输入有效半径。");
+        const { segment, startContact, endContact } = previewQuick(hover, r, free) || {};
+        if (!segment) return;
+        const previous = active.pieces.at(-1);
+        const start = active.pieces.length - Number(!!segment.previous);
+        const pieces = active.pieces.slice(0, start);
+        if (segment.previous) pieces.push(segment.previous);
+        pieces.push(...segment.pieces);
+        if (!previous && hasQuickContact(active.controls[0]) && !startContact)
+          fail("当前线形无法沿起点的线路方向引出，请调整落点或半径。");
+        if (hasQuickContact(hover) && !endContact)
+          fail("当前线形无法沿目标方向接入。请移动接点、切换圆弧方向或调整半径。");
+        const anchor = endContact ? { ...endContact, pieceIndex: pieces.length } : { point: segment.end };
+        const controls = [...active.controls, anchor];
+        const previousOrigin = !previous && startContact ? controls[0] : null;
+        if (previousOrigin) controls[0] = { ...startContact, pieceIndex: 0 };
+        const fit = quickFit(pieces, controls, active.opts.tolerance);
+        active.quickHistory.push({ start, previous: segment.previous ? previous : null, previousOrigin });
+        active.pieces = pieces;
+        active.controls = controls;
+        active.fit = fit;
+        resetQuickRadius(active.radiusEntry.next);
+      }
+      active.quickPreview = null;
+      active.error = "";
+      schedule();
+      send("curve");
+    }
+
+    function isDraftUndo(event) {
+      return (event.ctrlKey || event.metaKey) && !event.shiftKey &&
+        !event.altKey && event.key.toLowerCase() === "z";
+    }
+
+    function undoQuick() {
+      if (!active.controls.length) return;
+      const change = active.quickHistory.pop();
+      if (change) {
+        active.pieces.length = change.start;
+        if (change.previous) active.pieces.push(change.previous);
+        if (change.previousOrigin) active.controls[0] = change.previousOrigin;
+      }
+      active.controls.pop();
+      active.fit = active.pieces.length ? quickFit(active.pieces, active.controls, active.opts.tolerance) : null;
+      if (!active.controls.length) {
+        active.quickFrame = null;
+        active.radiusInput.hidden = true;
+      }
+      resetQuickRadius();
+      active.quickPreview = null;
+      schedule();
+      send("curve");
+    }
+
+    function drawQuick(g, hover, r) {
+      const { quickFrame, fit, opts, radiusEntry } = active;
+      const result = hover && quickFrame ? previewQuick(hover, r, pointer.free) : null;
+      const segment = result?.segment;
+      if (fit && !segment?.previous) paintLine(g, fit.locs.map(project));
+      if (quickFrame) active.controls.forEach(({ point }, index) => {
+        const anchor = index === 0 && result?.startContact ? result.startContact.point : point;
+        dot(g, ...project(quickFrame.toLoc(anchor)), 3);
+      });
+      if (!hover) return;
+      if (!quickFrame) {
+        dot(g, ...project(hover.loc), hasQuickContact(hover) ? 6 : 4);
+        return;
+      }
+      if (segment) {
+        const screen = p => project(quickFrame.toLoc(p));
+        const first = quickFrame.toPoint(context.projection.invert([0, 0]));
+        const last = quickFrame.toPoint(context.projection.invert([r.width, r.height]));
+        const view = { x: Math.min(first.x, last.x), y: Math.min(first.y, last.y),
+          w: Math.abs(first.x - last.x), h: Math.abs(first.y - last.y) };
+        g.save();
+        g.strokeStyle = "rgba(49, 137, 232, .64)";
+        g.lineWidth = 2;
+        for (const preview of ogfQuickDraw.continuations(segment, opts.quick, radiusEntry?.next ?? null, view)) {
+          g.beginPath();
+          for (const point of preview) g.lineTo(...screen(point));
+          g.stroke();
+        }
+        g.restore();
+        // If the solver trimmed the last tangent or arc, replace the old tail
+        // in the preview, just as it will be replaced on click.
+        const pieces = segment.previous ?
+          [...active.pieces.slice(0, -1), segment.previous, ...segment.pieces] : segment.pieces;
+        try {
+          paintLine(g, ogfQuickDraw.samplePieces(pieces, opts.tolerance, maxNodes).map(screen));
+        } catch (error) {
+          // The commit path reports the node-limit error without changing iD.
+        }
+        dot(g, ...screen(segment.end), 4);
+        const missed = hasQuickContact(hover) && !result.endContact;
+        const warning = result.radius !== null && result.radius < opts.quick.radius - 0.001;
+        active.radiusInput.title = missed ? "当前线形无法接到吸附点" :
+          warning ? "低于最小半径，仍可绘制" : "当前半径；空格后可输入下一段半径";
+        if (result.endContact) dot(g, ...project(result.endContact.loc), 6);
+        if (!active.radiusEditing) active.radiusInput.style.borderColor = warning ? "#be8d22" : "#4e768b";
+      }
+      setQuickRadiusFromCursor(hover, result, r);
+    }
+
     function schedule(){if(active&&!frame)frame=window.requestAnimationFrame(draw);}
     // A replacement keeps the way and every original node ID. Tagged nodes,
     // junctions, relation members and repeated vertices are fixed anchors.
@@ -1330,28 +1638,52 @@
       pointer=null;schedule();send("curve");
     }
     function settings(p){
-      return {kind:p.kind==="arc"?"arc":"spiral",radius:Math.max(1,Math.min(100000,+p.radius||100)),
-        tolerance:p.tolerance==="sparse"?"sparse":+p.tolerance>0?clamp(+p.tolerance,.01,5):"auto",preset:p.preset,replace:!!p.replace};
+      return {kind:p.kind==="quick"?"quick":p.kind==="arc"?"arc":"spiral",quick:ogfQuickDraw.options(p),radius:Math.max(1,Math.min(100000,+p.radius||100)),
+        tolerance:p.tolerance==="sparse"?"sparse":+p.tolerance>0?clamp(+p.tolerance,.01,5):ogfQuickDraw.defaultTolerance,
+        preset:p.preset,replace:!!p.replace};
+    }
+    function startManualCurve(opts, chain) {
+      if (opts.kind === "quick") {
+        begin({tool:"curve",quick:true,controls:[],opts,pieces:[],quickHistory:[],radiusEntry:{lock:null,next:null}});
+        openQuickRadius();
+        send("curve");
+      } else {
+        begin({tool:"curve",controls:[],opts,chain});
+        refresh();
+      }
     }
     function finish(){
       editable();
-      if(!active.fit)fail(active.error||"请先设置至少三个控制点。");
+      if(!active.fit)fail(active.error||(active.quick?"请先绘制至少一段线。":"请先设置至少三个控制点。"));
+      if(active.quick&&!active.radiusEntry)fail("请输入有效半径。");
       if(active.source&&active.opts.replace)return replaceWay();
-      const {controls,fit,opts}=active, nodes=[];
+      const {controls,fit,opts}=active, nodes=[], contacts=[], midpoints=new Map();
       const ids=fit.locs.map((loc,i)=>{
-        const end=i===0?controls[0]:i===fit.locs.length-1?controls.at(-1):active.chain&&fit.refs[i]?{id:fit.refs[i],loc}:null;
+        const end=active.quick?fit.refs[i]:
+          i===0?controls[0]:i===fit.locs.length-1?controls.at(-1):active.chain&&fit.refs[i]?{id:fit.refs[i],loc}:null;
         if(end?.id){
           const old=context.graph().hasEntity(end.id);
           if(!old||old.loc[0]!==loc[0]||old.loc[1]!==loc[1])fail("端点已变化，请重新绘制。");
           return end.id;
         }
+        if(end?.edge){
+          const key=ogfQuickDraw.midpointKey(end.edge);
+          if(midpoints.has(key))return midpoints.get(key).id;
+          const node=new id.osmNode({loc});
+          midpoints.set(key,node);
+          contacts.push({edge:end.edge,node});
+          return node.id;
+        }
         const n=new id.osmNode({loc});nodes.push(n);return n.id;
       });
       const tags=curveTags(opts.preset);
       const way=new id.osmWay({nodes:ids,tags});
-      insert([...nodes,way],"绘制曲线");
+      const connectedWays=contacts.length?ogfQuickDraw.midpointWays(context.graph(),contacts,maxNodes):[];
+      const { chain, fromSelection, quick } = active;
+      insert([...nodes,...midpoints.values(),...connectedWays,way],quick?"快捷绘制":"绘制曲线");
       stop();
       try{const mode=id.modeSelect(context,[way.id]);mode.newFeature?.(true);context.enter(mode);}catch{}
+      if (!fromSelection) startManualCurve(opts, chain);
       notify("notice","曲线已加入 iD · "+ids.length+" 个节点");
     }
     function accept({tool,op,payload:p}){
@@ -1378,17 +1710,34 @@
         begin({tool,data:p.data,key:p.key,name:p.name,placed:0});
         send(tool);
       }else if(tool==="curve" && (op==="start"||op==="selection")){
-        const opts=settings(p), controls=[];
-        let source=null;
-        if(op==="selection"){
-          const ids=context.selectedIDs(),g=context.graph(),w=g.hasEntity(ids[0]);
-          if(ids.length!==1||w?.type!=="way"||w.nodes.length<3||w.nodes[0]===w.nodes.at(-1))fail("请选中一条至少有三个节点的开放线。");
-          if(opts.kind==="arc"&&w.nodes.length!==3)fail("圆弧模式需要正好三个节点。");
-          for(const n of w.nodes)controls.push({loc:g.hasEntity(n)?.loc||fail("原线未完整加载。"),id:n});
-          source={way:w,nodes:w.nodes.map(key=>g.hasEntity(key))};
+        const opts=settings(p);
+        if (op === "start") {
+          startManualCurve(opts, opts.kind === "arc" && p.continuous !== false);
+          return state(tool);
         }
-        begin({tool,controls,opts,source,fromSelection:!!source,chain:!source&&opts.kind==="arc"&&p.continuous!==false});refresh();
+        if(opts.kind==="quick")fail("快捷绘制请在地图上取点。");
+        const ids=context.selectedIDs(),g=context.graph(),w=g.hasEntity(ids[0]);
+        if(ids.length!==1||w?.type!=="way"||w.nodes.length<3||w.nodes[0]===w.nodes.at(-1))fail("请选中一条至少有三个节点的开放线。");
+        if(opts.kind==="arc"&&w.nodes.length!==3)fail("圆弧模式需要正好三个节点。");
+        const nodes=w.nodes.map(key=>g.hasEntity(key)||fail("原线未完整加载。"));
+        const controls=nodes.map(node=>({loc:node.loc,id:node.id}));
+        begin({tool,controls,opts,source:{way:w,nodes},fromSelection:true});
+        refresh();
       }else if(tool==="curve"&&active?.tool===tool){
+        if(active.quick){
+          if(op==="options"){
+            const opts=settings(p);
+            const fit=active.pieces.length?quickFit(active.pieces,active.controls,opts.tolerance):null;
+            active.opts=opts;
+            active.fit=fit;
+            active.quickPreview=null;
+            schedule();
+            send(tool);
+          }
+          if(op==="undo")undoQuick();
+          if(op==="finish")finish();
+          return state(tool);
+        }
         if(op==="options")active.opts=settings(p);
         if(op==="straight"&&active.chain&&active.fit)active.line=!active.line;
         if(op==="undo"&&!active.source){active.controls.pop();active.line=false;}
@@ -1512,7 +1861,7 @@
         if(type==="pointerdown"||type==="mousedown"){
           // The editor and its floating tools live in different documents.
           // Return keyboard focus even when cancelling native map selection.
-          if(document.activeElement && document.activeElement!==document.body){
+          if(document.activeElement && document.activeElement!==document.body && document.activeElement!==active.radiusInput){
             document.activeElement.blur?.();
             window.focus?.();
           }
@@ -1526,6 +1875,7 @@
           const point=cursor(e),p=locationAt(point,viewport());
           if(!valid(p.loc))return;
           if(active.tool==="area"){areaClick(p);return;}
+          if(active.quick){pointer=point;placeQuick(p,viewport(),point.free);return;}
           if(active.tool==="templates"){
             insert(materialize(active.data,p.loc),"放置模板 · "+active.name);
             active.placed++;pointer=point;send("templates");schedule();
@@ -1542,8 +1892,15 @@
       },true);
     }
     window.addEventListener("keydown",e=>{
-      if(!active||!e.isTrusted||e.ctrlKey||e.metaKey||e.altKey||
+      if(!active||!e.isTrusted||e.altKey||
         e.target?.closest?.("input,textarea,select,[contenteditable=true],button"))return;
+      if(e.ctrlKey||e.metaKey){
+        if(active.quick&&isDraftUndo(e)){
+          block(e);
+          undoQuick();
+        }
+        return;
+      }
       if(e.key===" "){block(e);space=true;pointer=null;schedule();return;}
       if(e.key==="Escape"){block(e);stop();return;}
       if(active.tool==="area"&&e.key==="Backspace"){block(e);accept({tool:"area",op:"undo"});return;}

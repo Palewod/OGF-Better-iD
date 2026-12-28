@@ -43,6 +43,8 @@
       "run_at": "document_start",
       "world": "MAIN",
       "js": [
+        "vendor/ofmp-quick-geometry.js",
+        "quick-draw.js",
         "editor.js"
       ]
     },

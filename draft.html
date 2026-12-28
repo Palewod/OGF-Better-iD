@@ -5,9 +5,10 @@
 <body><main>
 <section id="curve" hidden>
   <fieldset><legend>绘制方式</legend>
-    <div class="segments">
-      <label><input name="kind" type="radio" value="spiral" checked><span>缓和曲线</span></label>
+    <div class="segments" id="curveKinds">
+      <label><input name="kind" type="radio" value="spiral"><span>缓和曲线</span></label>
       <label><input name="kind" type="radio" value="arc"><span>三点圆弧</span></label>
+      <label><input name="kind" type="radio" value="quick" checked><span>快捷绘制</span></label>
     </div>
   </fieldset>
   <div id="arcField" class="field" hidden>
@@ -20,9 +21,24 @@
   </div>
   <div class="row">
     <label id="radiusField">目标半径（米）<input id="radius" step="any" type="number" min="0.5" max="100000" value="100"></label>
-    <label>节点密度<select id="tol" title="自动和稀疏按半径取点，其余选项按最大弦高取点"><option value="auto" selected>自动</option><option value="sparse">稀疏</option><option value=".5">弦高 0.50 米</option><option value=".15">弦高 0.15 米</option><option value=".04">弦高 0.04 米</option></select></label>
+    <label>节点密度<select id="tol" title="稀疏按半径取点，其余选项按最大弦高取点"><option value="sparse">稀疏</option><option value=".5">弦高 0.50 米</option><option value=".15" selected>弦高 0.15 米</option><option value=".04">弦高 0.04 米</option></select></label>
   </div>
-  <label class="row">新线类型<select id="preset"><option value="">无</option><option id="autoRamp" value="auto" hidden>自动识别</option><option value="motorway_link">高速公路匝道</option><option value="trunk_link">干线连接路</option><option value="rail">铁路 · railway=rail</option></select></label>
+  <div id="quickFields" hidden>
+    <div class="row">
+      <label>线形预设<select id="quickPreset"></select></label>
+      <label>半径步长（米）<input id="quickRadiusStep" type="number" min="0" max="100000" step="any" placeholder="不限制"></label>
+    </div>
+    <div class="row">
+      <label>缓和曲线<select id="quickControl"><option value="rate">曲率变化率</option><option value="length">最大长度</option></select></label>
+      <label>夹直线（米）<input id="quickTangent" type="number" min="0" max="10000" step="any" value="0"></label>
+    </div>
+    <div class="row">
+      <label id="quickRateField">曲率变化率（10⁻⁶ m⁻²）<input id="quickRate" type="number" min=".001" max="1000000" step="any" value="277.778"></label>
+      <label id="quickLengthField" hidden>最大缓和曲线长度（米）<input id="quickLength" type="number" min=".1" max="10000" step="any" value="40"></label>
+      <label>切换圆弧方向<select id="quickBranch"><option value="auto">自动</option><option value="small">较小角度</option><option value="large">较大角度</option></select></label>
+    </div>
+  </div>
+  <label class="row">新线类型<select id="preset"><option value="">无</option><option id="autoRamp" value="auto" hidden>自动识别</option><option value="motorway_link">高速公路匝道</option><option value="trunk_link">干线连接道</option><option value="primary_link">主干连接道</option><option value="secondary_link">次干连接道</option><option value="tertiary_link">三级连接道</option><option value="rail">铁路 · railway=rail</option></select></label>
   <p class="hint" id="instructions"></p>
   <div id="manual" class="row"><button id="start">开始绘制</button><button id="selection">使用所选线</button></div>
   <div id="replacement" class="checks"><label title="保留原线属性和连接"><input id="replace" type="checkbox">替换现有线</label></div>
