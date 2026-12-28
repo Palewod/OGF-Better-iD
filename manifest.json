@@ -1,0 +1,82 @@
+{
+  "manifest_version": 3,
+  "minimum_chrome_version": "120",
+  "name": "OGF Better iD",
+  "description": "在 OpenGeofiction iD 中绘制平行线、曲线和几何区域，填充街区、合并区域，管理模板，使用自定义底图、道路宽度和 3D 建筑预览。",
+  "version": "1.2.0",
+  "permissions": [
+    "storage"
+  ],
+  "action": {
+    "default_title": "OGF Better iD · 为所选线创建平行线"
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "commands": {
+    "offset-selection": {
+      "suggested_key": {
+        "default": "Alt+S"
+      },
+      "description": "为所选线创建平行线"
+    },
+    "toggle-basemap": {
+      "suggested_key": {
+        "default": "Alt+B"
+      },
+      "description": "打开自定义底图窗口"
+    },
+    "toggle-road": {
+      "suggested_key": {
+        "default": "Alt+R"
+      },
+      "description": "打开道路宽度窗口"
+    }
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://opengeofiction.net/id*",
+        "https://opengeofiction.net/edit*"
+      ],
+      "all_frames": true,
+      "run_at": "document_start",
+      "world": "MAIN",
+      "js": [
+        "editor.js"
+      ]
+    },
+    {
+      "matches": [
+        "https://opengeofiction.net/id*",
+        "https://opengeofiction.net/edit*"
+      ],
+      "all_frames": true,
+      "run_at": "document_start",
+      "js": [
+        "content.js"
+      ],
+      "css": [
+        "road.css"
+      ]
+    }
+  ],
+  "content_security_policy": {
+    "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'"
+  },
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "popup.html",
+        "tools.html",
+        "buildings.html",
+        "draft.html",
+        "area.html",
+        "merge.html"
+      ],
+      "matches": [
+        "https://opengeofiction.net/*"
+      ]
+    }
+  ]
+}

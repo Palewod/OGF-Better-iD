@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>OGF Better iD</title>
+  <link rel="stylesheet" href="popup.css">
+  <script type="module" src="tools.js"></script>
+</head>
+<body>
+<main>
+  <fieldset id="road" hidden disabled>
+    <div class="checks">
+      <label><input id="enabled" type="checkbox">显示道路宽度</label>
+      <label title="按轨距绘制，默认标准轨"><input id="showRail" type="checkbox">显示铁路轨道和梁面</label>
+      <label><input id="showLanes" type="checkbox">显示车道标线</label>
+    </div>
+    <div class="measurements section">
+      <div class="field">
+        <label for="laneWidth">车道宽度</label>
+        <div class="measurement"><input id="laneWidth" type="number" min="2" max="4.5" step="0.05"><span>米</span></div>
+      </div>
+      <div class="field">
+        <label for="opacity">路面 <output for="opacity"></output></label>
+        <input id="opacity" type="range" min="10" max="100">
+      </div>
+    </div>
+    <div class="checks"><label><input type="checkbox" id="classScale">按道路等级微调车道宽</label></div>
+    <div class="section slider">
+      <label for="centerOpacity">编辑中心线可见度 <output for="centerOpacity"></output></label>
+      <input id="centerOpacity" type="range" min="0" max="100">
+    </div>
+    <div class="section slider">
+      <div class="checks"><label><input type="checkbox" id="smoothBends">弯道圆化</label></div>
+      <label for="bendStrength">圆化强度 <output for="bendStrength"></output></label>
+      <input id="bendStrength" type="range" min="0" max="100">
+    </div>
+    <div class="section slider">
+      <div class="checks"><label><input type="checkbox" id="roundCorners">路口圆角（全图）</label></div>
+      <label for="cornerRadius">切角半径 <output for="cornerRadius"></output></label>
+      <input id="cornerRadius" type="range" min="0.5" max="20" step="0.5">
+    </div>
+  </fieldset>
+  <fieldset id="basemap" hidden disabled>
+    <div id="drop">
+      <input type="file" id="file" accept="image/*" hidden>
+      <button id="pick" type="button">选择图片…</button>
+      <span id="filename">未加载底图</span>
+      <p class="hint">也可以把 PNG、JPG 或 WebP 图片拖到这里</p>
+    </div>
+    <fieldset id="imageSettings" disabled>
+      <div class="checks">
+        <label><input type="checkbox" id="visible" checked>显示底图</label>
+        <label><input type="checkbox" id="locked" checked>锁定底图</label>
+      </div>
+      <div class="measurements section">
+        <div class="field"><label for="width">宽度</label><div class="measurement"><input id="width" type="number" min="0.5" max="200000" step="any"><span>米</span></div></div>
+        <div class="field"><label for="height">高度</label><div class="measurement"><input id="height" type="number" min="0.5" max="200000" step="any"><span>米</span></div></div>
+      </div>
+      <div class="checks"><label><input type="checkbox" id="ratio" checked>锁定宽高比</label></div>
+      <div class="measurements section">
+        <div class="field"><label for="rotation">旋转</label><div class="measurement"><input id="rotation" type="number" step="any"><span>度</span></div></div>
+        <div class="field"><label for="alpha">不透明度 <output for="alpha">70%</output></label><input type="range" id="alpha" min="0" max="100" value="70"></div>
+      </div>
+      <div class="operations"><button type="button" id="fit">适应窗口</button><button type="button" id="locate">定位</button><button type="button" id="clear">移除</button></div>
+    </fieldset>
+  </fieldset>
+  <p id="status" role="status" aria-live="polite">正在连接 iD…</p>
+  <footer><button type="button" id="commit">完成</button></footer>
+</main>
+</body>
+</html>

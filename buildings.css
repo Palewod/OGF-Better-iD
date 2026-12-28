@@ -1,0 +1,30 @@
+body{font-size:15px;background:#222628;color:#e2e8ed}
+.viewport{position:relative;height:306px;user-select:none;background:#292f34;border-bottom:1px solid #454b4e}
+canvas{width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+canvas:active{cursor:grabbing}canvas:focus-visible{outline-offset:-2px}
+#empty{position:absolute;inset:45% 5% auto;text-align:center;color:#d2dbe3;pointer-events:none}
+.views{position:absolute;top:12px;right:12px;display:flex;gap:5px}
+.views button{padding:4px 10px;font-size:14px;background:#212629e8;color:#daebff;border:1px solid #515960}
+.orientation{position:absolute;top:8px;left:15px;font-size:13px;color:#c8dbec;font-weight:700;text-align:center;pointer-events:none}
+.orientation svg{display:block;margin-top:2px}
+.help,#scale{position:absolute;bottom:12px;color:#d7e5f0;pointer-events:none;font-size:13px;text-shadow:0 1px 3px #111}
+.help{right:13px;background:#1a2026b8;padding:2px 6px;border-radius:4px}
+#scale{left:15px;text-align:center;white-space:nowrap}
+#scale:after{display:block;content:"";height:4px;border:solid currentColor;border-width:0 1px 1px}
+main{padding:13px 16px 10px}
+.row,.checks{display:flex;align-items:center;justify-content:space-between;gap:10px}
+select{min-width:0;flex:1;padding:5px 7px;border-radius:6px;border:1px solid #51595d;color:#e5ebf0;background:#303539;font:inherit;font-weight:600}
+#count{font-weight:600;color:#a4c9ff;font-size:14px}
+.stats{display:grid;grid-template-columns:1.15fr 1fr .82fr 1.18fr;gap:8px;margin:13px 0 8px}
+.stats span{display:block;font-size:14px;color:#aeb9c4}
+strong{font-size:16px;line-height:1.9;font-variant-numeric:tabular-nums}
+#status{min-height:19px;margin:0;color:#bfcbd6;overflow-wrap:anywhere}
+#status.warning{color:#ffbc82}
+.checks{border-top:1px solid #474d50;margin-top:10px;padding-top:10px;flex-wrap:wrap}
+input{accent-color:#8ebffc}
+@media(max-width:345px){.stats{grid-template-columns:1fr 1fr}.help{font-size:12px}}
+
+.views button:hover:enabled{background:#454d56;color:#fff}
+.checks label{padding:2px 0;color:#b3cdff}
+.checks label+label{border:0}
+.checks{gap:3px;border:0;border-top:1px solid #474d50}

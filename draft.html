@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><title>OGF Better iD · 绘图</title>
+<link rel="stylesheet" href="popup.css"><link rel="stylesheet" href="draft.css">
+<script type="module" src="draft.js"></script></head>
+<body><main>
+<section id="curve" hidden>
+  <fieldset><legend>绘制方式</legend>
+    <div class="segments">
+      <label><input name="kind" type="radio" value="spiral" checked><span>缓和曲线</span></label>
+      <label><input name="kind" type="radio" value="arc"><span>三点圆弧</span></label>
+    </div>
+  </fieldset>
+  <div id="arcField" class="field" hidden>
+    <select id="arcMode" aria-label="圆弧模式"><option value="chain">连续绘制</option><option value="single">单段绘制</option><option value="pair">双线定弧</option></select>
+  </div>
+  <div id="pairField" hidden>
+    <div class="row"><button id="pair">添加所选双线</button><button id="side">对调进出</button></div>
+    <div class="segments" id="arcSpan"><label><input type="radio" name="span" id="shortArc" checked><span>短弧</span></label><label><input type="radio" name="span" id="longArc"><span>长弧回环</span></label></div>
+    <div id="rampList"></div>
+  </div>
+  <div class="row">
+    <label id="radiusField">目标半径（米）<input id="radius" step="any" type="number" min="0.5" max="100000" value="100"></label>
+    <label>节点密度<select id="tol" title="自动和稀疏按半径取点，其余选项按最大弦高取点"><option value="auto" selected>自动</option><option value="sparse">稀疏</option><option value=".5">弦高 0.50 米</option><option value=".15">弦高 0.15 米</option><option value=".04">弦高 0.04 米</option></select></label>
+  </div>
+  <label class="row">新线类型<select id="preset"><option value="">无</option><option id="autoRamp" value="auto" hidden>自动识别</option><option value="motorway_link">高速公路匝道</option><option value="trunk_link">干线连接路</option><option value="rail">铁路 · railway=rail</option></select></label>
+  <p class="hint" id="instructions"></p>
+  <div id="manual" class="row"><button id="start">开始绘制</button><button id="selection">使用所选线</button></div>
+  <div id="replacement" class="checks"><label title="保留原线属性和连接"><input id="replace" type="checkbox">替换现有线</label></div>
+  <button id="straight" title="按住 Shift 接圆弧，Alt 关闭吸附" hidden>接直线</button>
+  <p id="summary" class="readout"></p>
+  <footer><button id="undo">退一点</button><button id="cancel">取消</button><button id="commit">确认绘制</button></footer>
+</section>
+<section id="templates" hidden>
+  <div class="row capture"><label><input type="checkbox" id="auto">自动收录 iD 复制</label><button id="capture">收录当前选择</button></div>
+  <p class="hint">开启后，关闭窗口仍会在本机收录 iD 要素。</p>
+  <div class="row groups"><select aria-label="筛选分组" id="group"></select><button id="addGroup">新建分组</button><button id="editGroup">改名</button><button id="deleteGroup">删除组</button></div>
+  <div class="row"><input type="search" id="search" placeholder="搜索模板" aria-label="搜索模板"><span id="total"></span></div>
+  <div id="library"></div>
+  <footer id="placementBar" hidden><span id="placement"></span><button id="stop" hidden>退出放置</button></footer>
+</section>
+<p id="status" role="status"></p>
+</main>
+<dialog id="dialog"><form method="dialog">
+  <strong id="question"></strong>
+  <input id="name" maxlength="80" aria-label="名称" autocomplete="off">
+  <select id="target" aria-label="移动到分组"></select>
+  <footer><button type="button" id="back">取消</button><button class="primary" value="ok">确定</button></footer>
+</form></dialog>
+</body></html>

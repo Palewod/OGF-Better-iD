@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>几何</title>
+<link rel="stylesheet" href="popup.css"><link rel="stylesheet" href="area.css">
+<script type="module" src="area.js"></script>
+</head>
+<body><main>
+<fieldset>
+  <legend>形状</legend>
+  <div class="segments">
+    <label><input type="radio" name="shape" value="box" checked><span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="1"/><path d="M3 18 21 6" stroke-dasharray="3 3"/></svg>方形</span></label>
+    <label><input type="radio" name="shape" value="circle"><span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 12 18 6"/><circle cx="12" cy="12" r="1"/></svg>圆形</span></label>
+    <label><input type="radio" name="shape" value="fill"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6 17 3 21 16 7 21Z" fill="currentColor"/></svg>填充</span></label>
+  </div>
+  <div id="boxField" class="line">
+    <select id="method" aria-label="绘制方式"><option value="diag">对角线</option><option value="square">正方形</option><option value="strip">线状方形</option></select>
+    <div class="measurement" id="widthField" hidden><input type="number" id="width" min="0.2" max="5000" step="any" value="4" title="总宽度" aria-label="宽度"><span>米</span></div>
+  </div>
+  <div id="fillField" hidden>
+    <div class="field"><label for="grade">最低道路等级</label><select id="grade">
+    <option value="8">高速公路</option><option value="7">干线道路</option><option value="6">主要道路</option><option value="5">次要道路</option><option value="4">三级道路</option>
+    <option value="3" selected>普通道路及住宅区道路</option><option value="2">生活性街道</option><option value="1">服务道路</option><option value="0">土地通达道路</option></select></div>
+    <div class="measurements">
+      <div class="field"><label for="setback" title="从道路中心线向内偏移">退界</label><div class="measurement"><input type="number" id="setback" min="0" max="5000" step="any" value="5"><span>米</span></div></div>
+      <div class="field"><label for="radius">切角半径</label><div class="measurement"><input type="number" id="radius" min="0" max="5000" step="any" value="3"><span>米</span></div></div>
+    </div>
+  </div>
+  <p id="hint" class="hint"></p>
+</fieldset>
+<div class="field">
+  <label for="preset">区域属性</label>
+  <select id="preset">
+    <optgroup label="用地">
+      <option value="landuse=residential" selected>居住用地</option>
+      <option value="landuse=commercial">商业用地</option>
+      <option value="landuse=industrial">工业用地</option>
+      <option value="landuse=retail">零售用地</option>
+      <option value="landuse=grass">草地</option>
+      <option value="landuse=forest">林地</option>
+      <option value="landuse=farmland">农田</option>
+    </optgroup>
+    <option value="building=yes">建筑</option>
+    <option value="leisure=park">公园</option>
+    <option value="natural=water">水域</option>
+    <option value="">自定义</option>
+  </select>
+</div>
+<fieldset id="random">
+  <legend>高度随机化</legend>
+  <div class="density">
+    <select id="density" aria-label="密度" title="每层按 3 米计算">
+      <option value="-1">无</option><option value="0" selected>低密度</option>
+      <option value="1">中密度</option><option value="2">中高密度</option><option value="3">高密度</option>
+    </select>
+    <output for="density" id="range"></output>
+  </div>
+</fieldset>
+<div class="field tags">
+  <label for="tags">自定义标签 <small>每行一项</small></label>
+  <textarea id="tags" rows="3" placeholder="name=滨江公园" spellcheck="false" autocomplete="off"></textarea>
+</div>
+<p role="status" id="status" hidden></p>
+<footer>
+  <button type="button" id="undo" hidden>退一点</button>
+  <button type="button" id="commit" title="连续绘制，Esc 退出">开始绘制</button>
+</footer>
+</main></body></html>

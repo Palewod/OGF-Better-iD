@@ -1,0 +1,84 @@
+:root {
+  color-scheme: dark;
+  font: 15px/1.5 "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", sans-serif;
+  --mint: #9ac5ff;
+  --mint-hover: #b3d5ff;
+  --mint-outline: #8bbaff;
+  color: #e6eaee;
+  background: #222628;
+  accent-color: var(--mint-hover);
+}
+* { box-sizing: border-box; }
+body { margin: 0; font:inherit; color:inherit; }
+main { max-width: 500px; margin: auto; padding: 14px 15px; }
+p { margin: 0; }
+.field, fieldset { margin: 0 0 13px; }
+.measurements { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+.field > label, legend { display: block; padding: 0; margin-bottom: 5px; font-weight: 600; }
+.measurement { position: relative; }
+.measurement input { width: 100%; padding: 6px 42px 6px 10px; font: inherit; color: inherit; background: #2e3337; border: 1px solid #474d50; border-radius: 3px; }
+.measurement span { position: absolute; right: 12px; top: 7px; color: #adb6c0; pointer-events: none; }
+fieldset { border: 0; padding: 0; min-width: 0; }
+.segments { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+.segments label { position: relative; min-width: 0; cursor: pointer; }
+.segments input { opacity: 0; position: absolute; inset: 0; cursor: inherit; margin: 0; width: 100%; }
+.segments span { display: block; border: 1px solid #474d50; background: #2e3337; border-radius: 3px; padding: 6px 3px; text-align: center; }
+.segments input:checked + span { border-color: var(--mint-outline); background: var(--mint); font-weight: 600; }
+.checks { display: grid; gap: 4px; }
+.checks label { display: flex; gap: 7px; align-items: center; min-height: 22px; }
+.checks input { margin: 0; width: 15px; height: 15px; }
+#status { color: #b3beca; margin-top: 8px; font-size: 14px; }
+#status[data-error] { color: #ffb3a4; }
+footer { border-top: 1px solid #454b4e; margin-top: 12px; padding-top: 11px; display: flex; justify-content: end; gap: 7px; }
+button { font: inherit; font-weight: 500; color: #e6eaee; border-radius: 3px; border: 1px solid #474d50; background: #2e3337; padding: 6px 12px; cursor: pointer; }
+#commit { background: var(--mint); border-color: var(--mint-outline); }
+#commit:hover:not(:disabled) { background: var(--mint-hover); }
+#commit:disabled { color: #9fa6ab; background: #34393d; border-color: #d4dce0; cursor: default; }
+:focus-visible, .segments input:focus-visible + span { outline: 2px solid var(--mint-outline); outline-offset: 2px; }
+[hidden] { display: none !important; }
+
+/* Shared tool windows */
+.section { border-top: 1px solid #454b4e; margin-top: 12px; padding-top: 11px; }
+.slider > label { display: block; font-size: 15px; color: #d2d9e1; }
+.slider .checks { margin-bottom: 5px; font-weight: 600; }
+output { float: right; font-weight: 600; font-variant-numeric: tabular-nums; color: #b3d5ff; }
+input[type=range] { display:block; width:100%; margin:5px 0; accent-color:#8ebffc; }
+.field input[type=range] { height:34px; margin:0; }
+.hint { font-size:14px; color:#bbc7d1; }
+#drop { border:1px dashed #65717c; background:#2e3337; border-radius:3px; padding:12px; margin-bottom:14px; display:flex; gap:9px; align-items:center; flex-wrap:wrap; }
+#drop.over { background:#35485d; border-color:#8ebffc; }
+#filename { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+#drop p { width:100%; }
+.operations { display:flex; gap:7px; }
+#clear { margin-left:auto; color:#ffaea0; }
+#road, #basemap, #imageSettings { margin:0; }
+button:disabled, fieldset:disabled button, input:disabled { cursor:default; opacity:0.62; }
+button:hover:enabled { background:#41474d; }
+
+:root{--accent:#96c2ff;--hairline:#484e52;--panel:#222628;scrollbar-color:#62696d #24292c;scrollbar-width:thin}
+body{min-height:100vh}
+button{background:#303539;min-height:35px}
+input,select,button{font-family:inherit}
+input[type=number],select{font-variant-numeric:tabular-nums;min-height:36px}
+.checks label{cursor:pointer}
+.checks input{flex:none}
+input[type=range]{cursor:pointer}
+button:enabled:hover{border-color:#728298}
+#commit,.segments input:checked+span{color:#172433}
+.measurement input{background:#1c2023}
+.checks{gap:0;border:1px solid var(--hairline);border-radius:3px}
+.checks label{padding:6px 10px;min-height:36px;color:#b9d5ff}
+.checks label+label{border-top:1px solid var(--hairline)}
+.checks label:hover{background:#363b40}
+.checks input{height:17px;width:17px;accent-color:var(--accent)}
+.section.slider{border:1px solid var(--hairline);padding:9px 10px 7px;border-radius:3px;margin-top:10px}
+.slider .checks{border:0}
+.slider .checks label{padding:0;min-height:28px}
+.slider>label{font-weight:600;color:#e7edf4}
+#drop{background:#1d2225}
+#drop.over{background:#334456}
+#filename{color:#ebeff4}
+legend,.field>label{color:#cbd7e4}
+#status{font-size:14px}
+input[type=range]{height:16px;cursor:pointer}
+input[type=range]:disabled{opacity:.45;cursor:default}

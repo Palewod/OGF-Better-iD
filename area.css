@@ -1,0 +1,31 @@
+fieldset,.field{margin-bottom:14px}
+.segments span{display:flex;align-items:center;justify-content:center;gap:8px;padding:9px 0}
+.segments svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8}
+.line,.density,#squareField{display:flex;align-items:center;gap:7px}
+.line{min-height:26px;margin-top:8px;justify-content:space-between}
+#squareField{cursor:pointer;color:#bbd8ff;font-size:14px}
+#square{margin:0;width:16px;height:16px}
+select,textarea{display:block;width:100%;min-width:0;font:inherit;color:#edf2f7;
+  border:1px solid #50595f;border-radius:3px;background:#1c2023;padding:6px 9px}
+#random{padding-top:2px}
+.density select{flex:1}
+#range{float:none;min-width:47%;text-align:center;font-size:14px}
+.tags small{float:right;color:#b5c3ce;font-size:13px;font-weight:400}
+textarea{line-height:1.5;resize:vertical;min-height:60px;max-height:200px}
+textarea::placeholder{color:#95a4b2}
+textarea[aria-invalid=true]{border-color:#f0a390}
+#status{color:#b3d5ff;font-variant-numeric:tabular-nums}
+#status[data-error]{color:#ffb6a8}
+#commit.running{background:#35465a;color:#dbeaff;border-color:#6684a6}
+#commit.running:hover{background:#435976}
+@media(max-width:315px){.line,.density{flex-wrap:wrap}.density select{flex:auto}}
+
+
+.segments{grid-template-columns:repeat(3,minmax(0,1fr))}
+#widthField{width:48%;flex:none}
+#hint,#fillField{margin-top:9px}
+#fillField .measurements .field{margin:0;min-width:0}
+#choices label{display:flex;gap:8px;padding:9px;border:1px solid #50595f;border-radius:3px;align-items:flex-start;white-space:pre-wrap;overflow-wrap:anywhere}
+#choices label:has(:checked){background:#35465a;border-color:#96c3ff}
+#choices{display:grid;gap:6px;max-height:330px;overflow:auto}
+#choices input{margin:5px 0;flex:none}

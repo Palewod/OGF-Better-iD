@@ -1,0 +1,78 @@
+/* iD keeps its line hit areas and its own hover/selection event handlers. */
+svg .ogf-road-width,
+svg .ogf-road-width * {
+  pointer-events: none !important;
+}
+/* Host path defaults must not turn the asphalt and the corner patches into outlines.
+   These rules also work when the editor's CSP rejects inline style attributes. */
+svg .ogf-road-width path.ogf-road-surface,
+svg .ogf-road-width path.ogf-road-junction {
+  fill: #818b96 !important;
+  fill-opacity: 1 !important;
+  fill-rule: nonzero !important;
+  stroke: none !important;
+}
+svg .ogf-road-width path.ogf-road-curb {
+  fill: none !important;
+  stroke: #d9dde1 !important;
+  stroke-dasharray: none !important;
+  stroke-opacity: 1 !important;
+  stroke-linejoin: round !important;
+}
+svg .ogf-road-width path.ogf-road-lanes {
+  fill: none !important;
+  stroke: white !important;
+  stroke-opacity: 1 !important;
+  stroke-linecap: butt !important;
+}
+svg .ogf-road-width path.ogf-road-lanes:is([data-marking="yellow"],[data-marking="double"]) {
+  stroke: #ffea80 !important;
+}
+svg .ogf-road-width path.ogf-road-lanes[data-marking="double"] {
+  stroke-dasharray: none !important;
+}
+/* Preserve the true editable line under the cursor, including on smoothed curves.
+   Do not narrow iD's stroke or hit targets. Its casing and shadow stay quiet. */
+svg path[data-ogf-road-ink],
+svg.surface .data-layer.osm path[data-ogf-road-ink] {
+  opacity: var(--ogf-road-center, 0.32) !important;
+}
+svg.surface .data-layer.osm path[data-ogf-road-ink]:is(.casing,.shadow),
+svg path[data-ogf-road-ink]:is(.casing,.shadow) {
+  opacity: calc(var(--ogf-road-center, 0.32) * 0.12) !important;
+}
+svg path[data-ogf-road-ink="tunnel"],
+svg.surface .data-layer.osm path[data-ogf-road-ink="tunnel"] {
+  opacity: calc(var(--ogf-road-center, 0.32) * 0.43) !important;
+}
+svg.surface .data-layer.osm path[data-ogf-road-ink]:is(.selected,.hover,.highlight,.active,:hover),
+svg.surface .data-layer.osm :is(.selected,.hover,.highlight) > path[data-ogf-road-ink],
+svg path[data-ogf-road-ink]:is(.selected,.hover,.highlight,.active,:hover) {
+  opacity: max(0.78, var(--ogf-road-center, 0.32)) !important;
+}
+
+svg .ogf-road-width path:is(.ogf-zebra,.ogf-stop) {
+  fill: #f8fafb !important;
+  fill-opacity: 1 !important;
+  stroke: none !important;
+}
+
+svg .ogf-road-width path.ogf-rail-deck {
+  fill: #c6cbd0 !important;
+  fill-opacity: 1 !important;
+  fill-rule: nonzero !important;
+  stroke: none !important;
+}
+
+svg .ogf-road-width path:is(.ogf-rail-steel,.ogf-rail-head,.ogf-rail-ties) {
+  fill: none !important;
+  stroke-linejoin: round !important;
+  stroke-linecap: round !important;
+  stroke-opacity: 1 !important;
+}
+svg .ogf-road-width path.ogf-rail-ties {
+  stroke: #9da5ad !important;
+  stroke-linecap: butt !important;
+}
+svg .ogf-road-width path.ogf-rail-steel { stroke: #505c68 !important; stroke-dasharray: none !important; }
+svg .ogf-road-width path.ogf-rail-head { stroke: #b9c2ca !important; stroke-dasharray: none !important; }

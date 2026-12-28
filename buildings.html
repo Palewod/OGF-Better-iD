@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OGF Better iD · 3D 建筑预览</title>
+<link rel="stylesheet" href="popup.css">
+<link rel="stylesheet" href="buildings.css">
+<script type="module" src="buildings.js"></script>
+</head>
+<body>
+<div class="viewport">
+  <canvas id="view" tabindex="0" aria-label="三维模型。方向键旋转，加减键缩放，Home 复位"></canvas>
+  <div id="empty">请在 iD 中选择建筑或建筑关系</div>
+  <div class="views"><button id="top">俯视</button><button id="reset">复位</button></div>
+  <div class="orientation" aria-label="北向">N<svg id="north" width="19" height="19" viewBox="-10 -10 20 20"><path d="M0 -10 L5 5 L0 2 L-5 5Z" fill="#a4caff"/><path d="M0 -10 L5 5 L0 2Z" fill="#638bb9"/></svg></div>
+  <div id="scale"></div>
+</div>
+<main>
+<div class="row">
+<select id="parts" aria-label="选择建筑或分部"></select>
+<span id="count"></span>
+</div>
+<div class="stats">
+<div><span>顶部高度</span><strong id="height"></strong></div>
+<div><span>底部高度</span><strong id="base"></strong></div>
+<div><span>楼层</span><strong id="floors"></strong></div>
+<div><span>屋顶</span><strong id="roof"></strong></div>
+</div>
+<div id="status" role="status"></div>
+<div class="checks"><label><input id="auto" type="checkbox" checked>选中建筑时自动打开</label><label><input id="windows" type="checkbox" checked>示意窗格</label></div>
+</main>
+</body></html>
