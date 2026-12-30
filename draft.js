@@ -1,4 +1,5 @@
 import {connectPanel} from "./panel.js";
+import {defaultQuickPreset, quickPresets} from "./vendor/ofmp-quick-presets.js";
 const $=id=>document.getElementById(id);
 const query=new URLSearchParams(location.search);
 const tool=query.get("tool"),token=query.get("session");
@@ -144,13 +145,33 @@ function render(){
   list.replaceChildren(fragment);
 }
 function options(){
-  return {kind:document.querySelector("[name=kind]:checked").value,radius:$("radius").value,tolerance:$("tol").value,preset:$("preset").value,replace:$("replace").checked,continuous:$("arcMode").value==="chain"};
+  return {kind:document.querySelector("[name=kind]:checked").value,radius:$("radius").value,tolerance:$("tol").value,preset:$("preset").value,replace:$("replace").checked,continuous:$("arcMode").value==="chain",
+    quickControl:$("quickControl").value,quickRate:$("quickRate").value,
+    quickLength:$("quickLength").value,quickTangent:$("quickTangent").value,quickBranch:$("quickBranch").value,
+    quickRadiusStep:$("quickRadiusStep").value};
 }
-let initialRadius=$("radius").value;
+let initialRadius=$("radius").value, quickRadius="";
+function applyQuickPreset(name) {
+  const preset = quickPresets.get(name);
+  if (!preset) return;
+  const { radius, length, tangent, step } = preset;
+  $("radius").value = quickRadius = String(radius);
+  $("quickRate").value = String(Number((1e6 / (radius * length)).toPrecision(10)));
+  $("quickLength").value = String(length);
+  $("quickTangent").value = String(tangent);
+  $("quickRadiusStep").value = step ?? "";
+}
 const dual=()=>options().kind==="arc"&&$("arcMode").value==="pair";
 let lastDual=false,manualPreset="",pairPreset="auto";
 function explain(){
-  const arc=options().kind==="arc",pair=dual(),chain=arc&&options().continuous;
+  const {kind,continuous,quickControl}=options();
+  const arc=kind==="arc",quick=kind==="quick",pair=dual(),chain=arc&&continuous;
+  $("curve").classList.toggle("quick-mode",quick);
+  $("quickFields").hidden=!quick;
+  $("quickRateField").hidden=quickControl==="length";
+  $("quickLengthField").hidden=quickControl!=="length";
+  $("selection").hidden=quick;
+  if(quick)$("radiusField").firstChild.nodeValue="最小半径（米）";
   if(pair!==lastDual){
     if(pair)manualPreset=$("preset").value;else pairPreset=$("preset").value;
     $("preset").value=pair?pairPreset:manualPreset;
@@ -159,7 +180,8 @@ function explain(){
   $("autoRamp").hidden=!pair;
   $("arcField").hidden=!arc;
   $("pairField").hidden=!pair;
-  $("manual").hidden=$("replacement").hidden=pair;
+  $("manual").hidden=pair;
+  $("replacement").hidden=pair||quick;
   $("radiusField").hidden=arc&&!pair;
   $("straight").hidden=!chain||!state.chain||state.points<3;
   $("straight").disabled=!state.count;
@@ -167,11 +189,12 @@ function explain(){
   $("undo").textContent=pair?"移除此弧":"退一点";
   $("undo").disabled=pair?!state.pairs?.length:!state.points||!!state.selected;
   $("instructions").textContent=pair?(state.pairs?.length?"拖动圆点调整半径":"请选择两条单行线"):
+    quick?(state.points?"继续落点 · Enter 完成 · Ctrl+Z 退一点":"点地图起点，光标旁可输入半径"):
     !arc?"点击起点、转角和终点绘制":state.line?"点击直线终点":chain&&state.chain&&state.points>=3?
     (state.count?"沿切线接直线，偏离后接圆弧":"点击圆弧终点"):"点击起点、经过点和终点绘制";
   if(!pair)return;
   const list=state.pairs||[],cur=list[state.index];
-  const inferred=cur?.inferred==="motorway_link"?"高速公路匝道":cur?.inferred==="trunk_link"?"干线连接路":"无";
+  const inferred=cur?.inferred==="motorway_link"?"高速公路匝道":cur?.inferred==="trunk_link"?"干线连接道":"无";
   $("autoRamp").textContent=cur?"自动 · "+inferred:"自动识别";
   $("shortArc").disabled=$("longArc").disabled=!cur;
   $("shortArc").checked=!cur?.loop;
@@ -192,7 +215,10 @@ function explain(){
   if(cur)$("summary").title="通行方向 "+cur.from+" → "+cur.to;
 }
 if(tool==="curve"){
-
+  const preset = $("quickPreset");
+  preset.replaceChildren(...Array.from(quickPresets, ([id, { label }]) => new Option(label, id)), new Option("自定义", "custom"));
+  preset.value = defaultQuickPreset;
+  applyQuickPreset(preset.value);
   $("pair").title="按所选线的通行方向连接";
   explain();
   $("curve").onchange=async e=>{
@@ -200,11 +226,12 @@ if(tool==="curve"){
     if(key.name==="span"){await run("loop");return;}
     if(key.name==="kind"||key.id==="arcMode"){
       if(state.active)await run("stop");
-      $("radius").value=initialRadius;
+      $("radius").value=options().kind==="quick"?quickRadius:initialRadius;
       $("radiusField").firstChild.nodeValue="目标半径（米）";
       $("radius").title="";
       explain();
       if(dual())await run("pair",options());
+      else if(options().kind==="quick")await run("start",options());
       return;
     }
     if(key.id==="radius"){
@@ -218,7 +245,11 @@ if(tool==="curve"){
         }
         return;
       }
-      initialRadius=key.value;
+      if(options().kind==="quick")quickRadius=key.value;else initialRadius=key.value;
+    }
+    if (key.id === "quickPreset") applyQuickPreset(key.value);
+    if (options().kind === "quick" && ["radius", "quickRate", "quickLength", "quickTangent", "quickRadiusStep"].includes(key.id)) {
+      preset.value = "custom";
     }
     explain();if(state.active)void run("options",options());
   };
@@ -249,9 +280,17 @@ chrome.runtime.onMessage.addListener((msg,sender)=>{
 });
 window.addEventListener("keydown",e=>{
   if($("dialog").open)return;
+  if (tool === "curve" && state.active && options().kind === "quick" &&
+      (e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "z" &&
+      !e.target.closest("input,textarea,select,[contenteditable=true]")) {
+    e.preventDefault();
+    void run("undo");
+    return;
+  }
   if(e.key==="Enter"&&tool==="curve"&&state.count&&e.target===document.body){e.preventDefault();void run("finish");return;}
   if(e.key==="Escape"){
     e.preventDefault();if(state.active)void run("stop");else void dismiss();
   }
 });
-void run("get");
+if (tool === "curve") void run("start", options());
+else void run("get");

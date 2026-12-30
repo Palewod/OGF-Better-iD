@@ -72,3 +72,11 @@ dialog::backdrop{background:#0008}
 #arcMode{width:100%}
 
 #arcSpan{margin-bottom:10px}
+
+#curveKinds{grid-template-columns:repeat(3,minmax(0,1fr))}
+#quickFields label{white-space:normal}
+#quickFields .row{align-items:end}
+.quick-mode .row{margin-bottom:8px}
+.quick-mode .row input,.quick-mode .row select{padding-block:4px}
+.quick-mode .row label>input,.quick-mode .row label>select{margin-top:3px}
+.quick-mode .hint{margin-bottom:8px}

@@ -430,7 +430,7 @@
         close.title = "关闭";
         const frame = document.createElement("iframe");
         frame.title = labels[tool];
-        frame.style.height = ({merge:270,area:495,templates:643,curve:360,buildings:494,road:583,basemap:498,parallel:312})[tool] + "px";
+        frame.style.height = ({merge:270,area:495,templates:643,curve:585,buildings:494,road:583,basemap:498,parallel:312})[tool] + "px";
         frame.src = result.url;
         const slot = [0,1,2,3,4,5,6,7].find(i=>![...panels.values()].some(p=>p.slot===i));
         const p = {box,frame,toggle,tool,token,slot,scale:1,dockY:78};
